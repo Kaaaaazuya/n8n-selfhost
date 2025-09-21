@@ -1,0 +1,15 @@
+{
+  "name": "n8n-selfhost",
+  "version": "1.0.0",
+  "description": "n8n self-hosted environment",
+  "scripts": {
+    "start": "docker-compose up -d",
+    "stop": "docker-compose down",
+    "logs": "docker-compose logs -f",
+    "lint:yaml": "yamllint .",
+    "setup": "npm install && npm run lint:yaml"
+  },
+  "devDependencies": {
+    "yamllint": "^1.0.3"
+  }
+}
