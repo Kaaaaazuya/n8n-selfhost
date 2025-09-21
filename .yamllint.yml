@@ -1,5 +1,14 @@
 extends: default
 
+ignore: |
+  node_modules/
+  cdk/
+  .git/
+  *.md
+  *.json
+  *.js
+  *.ts
+
 rules:
   line-length:
     max: 120
@@ -7,3 +16,6 @@ rules:
     spaces: 2
   comments:
     min-spaces-from-content: 1
+  truthy:
+    allowed-values: ['true', 'false']
+    check-keys: false

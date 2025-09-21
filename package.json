@@ -6,10 +6,10 @@
     "start": "docker-compose up -d",
     "stop": "docker-compose down",
     "logs": "docker-compose logs -f",
-    "lint:yaml": "yamllint .",
+    "lint:yaml": "yamllint *.yml *.yaml",
     "setup": "npm install && npm run lint:yaml"
   },
   "devDependencies": {
-    "yamllint": "^1.0.3"
+    "yaml-lint": "^1.0.3"
   }
 }
