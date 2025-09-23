@@ -57,14 +57,19 @@ User → Internet Gateway → EC2 (Docker + n8n) → SQLite Database
 - **ファイルパス**: /home/ec2-user/n8n-data/database.sqlite
 - **コスト**: 無料（EC2ストレージに含まれる）
 
-#### ローカルストレージ
-- **役割**: n8nのファイルデータ永続化
+#### EBS永続ボリューム
+- **役割**: n8nのデータ永続化（インスタンス停止時も保持）
+- **特徴**:
+  - 10GB gp3 EBSボリューム
+  - インスタンス停止/開始でデータ保持
+  - deleteOnTermination: false設定
 - **用途**:
+  - SQLiteデータベース
   - ワークフローファイル
   - アップロードファイル
   - カスタムノード
-- **パス**: /home/ec2-user/n8n-data/
-- **コスト**: EBSストレージ料金（約$1-2/月）
+- **マウントパス**: /data/n8n/
+- **コスト**: 約$0.96/月（10GB gp3）
 
 ### セキュリティ・管理層
 
@@ -104,7 +109,15 @@ User → Internet Gateway → EC2 (Docker + n8n) → SQLite Database
 ## コスト最適化・シンプル構成
 
 - **Single Instance**: 個人利用向けシングルEC2インスタンス構成
-- **Cost Optimization**: 月額$10-15で運用可能
+- **Cost Optimization**: 月額$11-16で運用可能（EBS追加で約$1増）
+- **Data Persistence**: インスタンス停止時もデータ保持
 - **Simplicity**: サーバーレスサービス不使用、メンテナンスフリー
 - **Backup**: EBSスナップショットでデータバックアップ可能
 - **Scalability**: 必要に応じてインスタンスタイプ変更可能
+
+## インスタンス停止時のデータ保護
+
+- **EBSボリューム**: インスタンス削除時も自動保持
+- **自動マウント**: 起動時に/data/n8nに自動マウント
+- **データ移行**: 既存データは初回起動時に自動移行
+- **コスト効率**: 使用しない時はインスタンス停止でコスト削減
