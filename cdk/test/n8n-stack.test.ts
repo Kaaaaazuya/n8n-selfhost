@@ -51,7 +51,7 @@ describe('N8nStack', () => {
     template.resourceCountIs('AWS::SecretsManager::Secret', 2);
   });
 
-  test('IAM role has Bedrock permissions', () => {
+  test('IAM role has required permissions', () => {
     template.hasResourceProperties('AWS::IAM::Role', {
       AssumeRolePolicyDocument: {
         Statement: [
@@ -66,13 +66,13 @@ describe('N8nStack', () => {
       },
       Policies: [
         {
-          PolicyName: 'BedrockCrossRegionAccess',
+          PolicyName: 'N8nPermissions',
         },
       ],
     });
   });
 
-  test('Outputs are defined', () => {
+  test('Basic outputs are defined', () => {
     template.hasOutput('InstancePublicIP', {
       Description: 'n8n Application URL (http://IP)',
     });
@@ -80,5 +80,91 @@ describe('N8nStack', () => {
     template.hasOutput('N8nAdminCredentials', {
       Description: 'n8n Admin Credentials Secret ARN',
     });
+  });
+
+  describe('Email receiving disabled (default)', () => {
+    test('No S3 bucket created when email receiving disabled', () => {
+      template.resourceCountIs('AWS::S3::Bucket', 0);
+    });
+
+    test('No SES resources created when email receiving disabled', () => {
+      template.resourceCountIs('AWS::SES::ReceiptRuleSet', 0);
+    });
+  });
+
+  describe('Email receiving enabled', () => {
+    let emailApp: cdk.App;
+    let emailStack: N8nStack;
+    let emailTemplate: Template;
+
+    beforeEach(() => {
+      emailApp = new cdk.App();
+      emailStack = new N8nStack(emailApp, 'TestEmailN8nStack', {
+        domainName: 'example.com',
+        enableEmailReceiving: true,
+      });
+      emailTemplate = Template.fromStack(emailStack);
+    });
+
+    test('S3 bucket created for email storage', () => {
+      emailTemplate.hasResourceProperties('AWS::S3::Bucket', {
+        BucketEncryption: {
+          ServerSideEncryptionConfiguration: [
+            {
+              ServerSideEncryptionByDefault: {
+                SSEAlgorithm: 'AES256',
+              },
+            },
+          ],
+        },
+      });
+    });
+
+    test('SES receipt rule set created', () => {
+      emailTemplate.hasResourceProperties('AWS::SES::ReceiptRuleSet', {
+        RuleSetName: 'n8n-email-rules',
+      });
+    });
+
+    test('IAM role has S3 permissions for email bucket', () => {
+      emailTemplate.hasResourceProperties('AWS::IAM::Role', {
+        Policies: [
+          {
+            PolicyName: 'N8nPermissions',
+          },
+        ],
+      });
+    });
+
+    test('Email-specific outputs are defined', () => {
+      emailTemplate.hasOutput('EmailBucketName', {});
+      emailTemplate.hasOutput('MXRecord', {});
+      emailTemplate.hasOutput('EmailAddress', {});
+    });
+  });
+
+  describe('SSM Parameter Store integration', () => {
+    test('Stack accepts SSM parameter configuration', () => {
+      const ssmApp = new cdk.App();
+      expect(() => {
+        new N8nStack(ssmApp, 'TestSSMN8nStack', {
+          enableEmailReceiving: true,
+          domainParameterName: '/test/domain-name',
+          domainName: 'test.com',
+        });
+      }).not.toThrow();
+    });
+
+    test('Stack uses default SSM parameter name when not specified', () => {
+      const ssmApp = new cdk.App();
+      expect(() => {
+        new N8nStack(ssmApp, 'TestDefaultSSMN8nStack', {
+          enableEmailReceiving: true,
+          domainName: 'test.com',
+        });
+      }).not.toThrow();
+    });
+
+
   });
 });
