@@ -36,10 +36,12 @@ npm install && npm test
 
 ### デプロイメント
 - [デプロイメントガイド](docs/deployment/DEPLOYMENT.md) - 本番デプロイ手順
+- [メール受信セットアップ](docs/deployment/EMAIL-SETUP.md) - SES + S3メール受信設定
 - [トラブルシューティング](docs/deployment/BOOTSTRAP-FIX.md) - Bootstrap問題解決
 
 ### アーキテクチャ
 - [システム構成](docs/architecture/AWS-ARCHITECTURE.md) - 全体アーキテクチャ
+- [メール受信アーキテクチャ](docs/architecture/EMAIL-ARCHITECTURE.md) - SES + S3詳細設計
 - [構成図](docs/architecture/aws-architecture.drawio) - Draw.io形式
 
 ## 🏗️ アーキテクチャ概要
@@ -48,11 +50,15 @@ npm install && npm test
 User → EC2 (Docker + n8n) → SQLite Database
          ↓
     Bedrock AI (us-east-1)
+
+Email System:
+Internet → Route 53 → SES → S3 → n8n S3 Trigger
 ```
 
-- **コスト**: 月額 $10-15（個人利用想定）
-- **リージョン**: 東京（ap-northeast-1）
+- **コスト**: 月額 $10-15（個人利用想定）+ メール $1-3
+- **リージョン**: 東京（ap-northeast-1）統一
 - **AI**: Bedrock（us-east-1）クロスリージョンアクセス
+- **メール**: SES + S3 + n8n S3 Trigger統合
 
 ## 🛠️ 技術スタック
 
@@ -61,6 +67,7 @@ User → EC2 (Docker + n8n) → SQLite Database
 - **データベース**: SQLite
 - **コンテナ**: Docker + Docker Compose
 - **AI**: Amazon Bedrock
+- **メール**: SES + S3 + EventBridge
 - **ローカル**: Docker Compose
 
 ## 📋 前提条件
