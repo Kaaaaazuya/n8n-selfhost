@@ -21,3 +21,4 @@ services:
 
 volumes:
   n8n_data:
+    driver: local

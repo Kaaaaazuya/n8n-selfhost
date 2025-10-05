@@ -102,8 +102,15 @@ export class N8nStack extends cdk.Stack {
       'usermod -a -G docker ec2-user',
       'curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose',
       'chmod +x /usr/local/bin/docker-compose',
-      'mkdir -p /home/ec2-user/n8n-data',
-      'chown ec2-user:ec2-user /home/ec2-user/n8n-data',
+      // EBS volume setup with data migration
+      'if ! file -s /dev/xvdf | grep -q "ext4 filesystem"; then mkfs -t ext4 /dev/xvdf; fi',
+      'mkdir -p /data',
+      'mount /dev/xvdf /data',
+      'echo "/dev/xvdf /data ext4 defaults,nofail 0 2" >> /etc/fstab',
+      'mkdir -p /data/n8n',
+      // Migrate existing data if present
+      'if [ -d "/home/ec2-user/n8n-data" ] && [ -n "$(ls -A /home/ec2-user/n8n-data)" ]; then rsync -av /home/ec2-user/n8n-data/ /data/n8n/; fi',
+      'chown -R ec2-user:ec2-user /data/n8n',
       `cat > /home/ec2-user/docker-compose.yml << 'EOF'
 version: '3.8'
 services:
@@ -123,13 +130,13 @@ services:
       - N8N_BASIC_AUTH_ACTIVE=true
       - N8N_SECURE_COOKIE=false
     volumes:
-      - /home/ec2-user/n8n-data:/home/node/.n8n
+      - /data/n8n:/home/node/.n8n
 EOF`,
       'chown ec2-user:ec2-user /home/ec2-user/docker-compose.yml',
       'cd /home/ec2-user && /usr/local/bin/docker-compose up -d'
     );
 
-    // EC2 Instance
+    // EC2 Instance with persistent EBS volume
     const instance = new ec2.Instance(this, 'N8nInstance', {
       vpc,
       instanceType: ec2.InstanceType.of(ec2.InstanceClass.T3, ec2.InstanceSize.MICRO),
@@ -140,6 +147,15 @@ EOF`,
       vpcSubnets: {
         subnetType: ec2.SubnetType.PUBLIC,
       },
+      blockDevices: [
+        {
+          deviceName: '/dev/xvdf',
+          volume: ec2.BlockDeviceVolume.ebs(10, {
+            volumeType: ec2.EbsDeviceVolumeType.GP3,
+            deleteOnTermination: false,
+          }),
+        },
+      ],
     });
 
     // Outputs
