@@ -68,9 +68,31 @@ describe('N8nStack', () => {
           },
         ],
       },
+    });
+
+    // Check that the role has a policy with Bedrock permissions
+    template.hasResourceProperties('AWS::IAM::Role', {
       Policies: [
         {
-          PolicyName: 'BedrockCrossRegionAccess',
+          PolicyDocument: {
+            Statement: [
+              {
+                Effect: 'Allow',
+                Action: [
+                  'bedrock:InvokeModel',
+                  'bedrock:InvokeModelWithResponseStream',
+                  'bedrock:ListFoundationModels',
+                  'bedrock:GetFoundationModel',
+                ],
+                Resource: '*',
+                Condition: {
+                  StringEquals: {
+                    'aws:RequestedRegion': 'us-east-1',
+                  },
+                },
+              },
+            ],
+          },
         },
       ],
     });
