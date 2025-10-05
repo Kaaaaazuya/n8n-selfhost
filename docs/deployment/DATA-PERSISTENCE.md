@@ -18,8 +18,8 @@ EC2インスタンス停止時にn8nのデータを保護するため、専用EB
 CDKデプロイ時に以下が自動実行されます：
 
 ```bash
-# EBSボリュームのフォーマット
-mkfs -t ext4 /dev/xvdf
+# EBSボリュームのフォーマット（冪等性あり）
+if ! file -s /dev/xvdf | grep -q "ext4 filesystem"; then mkfs -t ext4 /dev/xvdf; fi
 
 # マウントポイント作成
 mkdir -p /data
@@ -32,7 +32,13 @@ echo "/dev/xvdf /data ext4 defaults,nofail 0 2" >> /etc/fstab
 
 # n8nデータディレクトリ作成
 mkdir -p /data/n8n
-chown ec2-user:ec2-user /data/n8n
+
+# 既存データの自動移行（初回のみ）
+if [ -d "/home/ec2-user/n8n-data" ] && [ -n "$(ls -A /home/ec2-user/n8n-data)" ]; then
+  rsync -av /home/ec2-user/n8n-data/ /data/n8n/
+fi
+
+chown -R ec2-user:ec2-user /data/n8n
 ```
 
 ## データ保護の仕組み

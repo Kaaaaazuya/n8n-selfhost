@@ -32,9 +32,22 @@ describe('N8nStack', () => {
     });
   });
 
-  test('Security group allows SSH access', () => {
+  test('Security group allows HTTP and SSH', () => {
     template.hasResourceProperties('AWS::EC2::SecurityGroup', {
-      GroupDescription: 'Security group for n8n EC2 instance',
+      SecurityGroupIngress: [
+        {
+          IpProtocol: 'tcp',
+          FromPort: 80,
+          ToPort: 80,
+          CidrIp: '0.0.0.0/0',
+        },
+        {
+          IpProtocol: 'tcp',
+          FromPort: 22,
+          ToPort: 22,
+          CidrIp: '0.0.0.0/0',
+        },
+      ],
     });
   });
 
@@ -79,11 +92,17 @@ describe('N8nStack', () => {
     expect(ec2Instance.Properties.UserData['Fn::Base64']).toBeDefined();
   });
 
-  test('Secrets and outputs are created', () => {
-    template.resourceCountIs('AWS::SecretsManager::Secret', 2);
-    
-    // Check that outputs exist (names may vary)
-    const outputs = template.toJSON().Outputs;
-    expect(Object.keys(outputs).length).toBeGreaterThan(0);
+  test('Outputs are defined', () => {
+    template.hasOutput('InstancePublicIP', {
+      Description: 'n8n Application URL (http://IP)',
+    });
+
+    template.hasOutput('N8nAdminCredentials', {
+      Description: 'n8n Admin Credentials Secret ARN',
+    });
+
+    template.hasOutput('SSHCommand', {
+      Description: 'SSH command to connect to the instance',
+    });
   });
 });
